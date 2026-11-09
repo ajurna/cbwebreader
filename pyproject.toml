@@ -1,6 +1,6 @@
 [project]
 name = "cbwebreader"
-version = "2.1.1"
+version = "2.2.0"
 description = "CBR/Z Web Reader"
 readme = "README.md"
 requires-python = ">=3.14"

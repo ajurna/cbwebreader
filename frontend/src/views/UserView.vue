@@ -1,6 +1,6 @@
 <template>
   <the-breadcrumbs :manual_crumbs="this.crumbs" />
-  <div class="container">
+  <div class="mx-auto max-w-7xl p-2">
     <alert-messages :messages="messages" @removeMessage="removeMessage" />
     <user-list :users="users" v-if="!userid"/>
     <user-edit v-if="user_data" :user="user_data" @add-message="addMessage"/>
@@ -80,7 +80,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-
-</style>

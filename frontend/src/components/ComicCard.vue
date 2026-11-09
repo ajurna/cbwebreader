@@ -1,78 +1,64 @@
 <template>
-  <div class="col">
-    <div class="card">
-      <div class="card card-body p-0" @click="$router.push((data.type === 'Directory' ? {'name': 'browse', params: { selector: data.selector }} : {'name': 'read', params: { selector: data.selector }}))">
-        <img :src="thumbnail" class="card-img-top" :alt="data.title">
-        <span class="badge rounded-pill bg-primary unread-badge" v-if="this.unread > 0 && data.type === 'Directory'">{{ this.unread }}</span>
-        <span class="badge rounded-pill bg-warning classification-badge" v-if="card_type === 'Directory'" >{{ this.$store.state.classifications.find(i => i.value === classification).label }}</span>
-        <h5 class="card-title text-break mb-0">
-          <router-link :to="(data.type === 'Directory' ? {'name': 'browse', params: { selector: data.selector }} : {'name': 'read', params: { selector: data.selector }})">{{ data.title }}</router-link>
-        </h5>
-        <small class="text-muted text-break" v-if="details">{{ details }}</small>
-      </div>
-      <div class="card-footer px-0 pb-0">
-        <div class="progress position-relative">
-          <div class="progress-bar" role="progressbar" aria-label="Basic example" :style="'width: '+ progressPercentCalc +'%;'" :aria-valuenow="progressPercentCalc" aria-valuemin="0" aria-valuemax="100"></div>
-          <small class="justify-content-center d-flex position-absolute w-100 h-100" style="line-height: normal">{{ progressCalc }} / {{data.total}}</small>
-        </div>
-        <div class="btn-group w-100 pt-1" role="group" aria-label="Basic example">
-          <button type="button" class="btn btn-primary" @click="updateComic('mark_unread')"><font-awesome-icon icon='book' /></button>
-          <button type="button" class="btn btn-primary" @click="updateComic('mark_read')" ><font-awesome-icon icon='book-open' /></button>
-          <div class="btn-group" role="group">
-            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-              <font-awesome-icon icon='edit' />
-            </button>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item" @click="updateComic('mark_unread')"><font-awesome-icon icon='book' /> Mark Un-read</a></li>
-              <li><a class="dropdown-item" @click="updateComic('mark_read')"><font-awesome-icon icon='book-open' /> Mark read</a></li>
-              <li><a class="dropdown-item" v-if="data.type === 'ComicBook'" @click="$emit('markPreviousRead', data.selector)"><font-awesome-icon icon='book' /><font-awesome-icon icon='turn-up' />Mark previous comics read</a></li>
-              <li><a class="dropdown-item" v-if="data.type === 'Directory'" data-bs-toggle="modal" :data-bs-target="'#id'+data.selector"><font-awesome-icon icon='edit' />Edit comic</a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
+  <div class="flex flex-col gap-2 rounded-card border border-black/10 bg-white p-2 dark:border-white/10 dark:bg-panel">
+    <div class="relative cursor-pointer" @click="$router.push((data.type === 'Directory' ? {'name': 'browse', params: { selector: data.selector }} : {'name': 'read', params: { selector: data.selector }}))">
+      <img :src="thumbnail" :alt="data.title" class="aspect-[2/3] w-full rounded-md object-cover">
+      <span class="absolute left-2 top-2 rounded-full bg-accent px-2 py-1 text-xs font-semibold text-white" v-if="this.unread > 0 && data.type === 'Directory'">{{ this.unread }}</span>
+      <span class="absolute right-2 top-2 rounded-full bg-amber-300 px-2 py-1 text-xs font-semibold text-black" v-if="card_type === 'Directory'" >{{ this.$store.state.classifications.find(i => i.value === classification).label }}</span>
+      <h5 class="absolute inset-x-0 bottom-0 break-words bg-gradient-to-t from-black/85 to-transparent p-2 text-base font-semibold [text-shadow:.2rem_.2rem_.3rem_black]">
+        <router-link :to="(data.type === 'Directory' ? {'name': 'browse', params: { selector: data.selector }} : {'name': 'read', params: { selector: data.selector }})" class="text-white no-underline">{{ data.title }}</router-link>
+      </h5>
+      <small class="break-words text-black/60 dark:text-white/60" v-if="details">{{ details }}</small>
+    </div>
+    <div class="relative h-2 rounded-full bg-black/10 dark:bg-white/15" role="progressbar" aria-label="Reading progress" :aria-valuenow="progressPercentCalc" aria-valuemin="0" aria-valuemax="100">
+      <div class="h-full rounded-full bg-accent" :style="'width: '+ progressPercentCalc +'%;'"></div>
+      <small class="absolute inset-0 grid place-items-center text-[11px] text-black/70 dark:text-white/70">{{ progressCalc }} / {{data.total}}</small>
+    </div>
+    <div class="flex gap-1" role="group" aria-label="Card actions">
+      <button type="button" class="rounded-md bg-accent p-2 text-white" @click="updateComic('mark_unread')" title="Mark un-read"><font-awesome-icon icon='book' /></button>
+      <button type="button" class="rounded-md bg-accent p-2 text-white" @click="updateComic('mark_read')" ><font-awesome-icon icon='book-open' /></button>
+      <details class="relative">
+        <summary class="flex cursor-pointer items-center gap-2 rounded-md border border-black/15 px-3 py-2 dark:border-white/15" aria-expanded="false">
+          <font-awesome-icon icon='edit' />
+        </summary>
+        <ul class="absolute left-0 top-full z-10 rounded-card border border-black/10 bg-white p-1 dark:border-white/10 dark:bg-panel">
+          <li><a class="flex cursor-pointer items-center gap-2 px-2 py-1" @click="updateComic('mark_unread')"><font-awesome-icon icon='book' /> Mark Un-read</a></li>
+          <li><a class="flex cursor-pointer items-center gap-2 px-2 py-1" @click="updateComic('mark_read')"><font-awesome-icon icon='book-open' /> Mark read</a></li>
+          <li><a class="flex cursor-pointer items-center gap-2 px-2 py-1" v-if="data.type === 'ComicBook'" @click="$emit('markPreviousRead', data.selector)"><font-awesome-icon icon='book' /><font-awesome-icon icon='turn-up' />Mark previous comics read</a></li>
+          <li><a class="flex cursor-pointer items-center gap-2 px-2 py-1" v-if="data.type === 'Directory'" @click="openModal()"><font-awesome-icon icon='edit' />Edit comic</a></li>
+        </ul>
+      </details>
     </div>
   </div>
 
-  <div class="modal fade" :id="'id'+data.selector" tabindex="-1" :aria-labelledby="data.selector+'-label'" aria-hidden="true" >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" :id="data.selector+'-label'">{{ data.title }}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <form @submit="updateDirectory">
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-check-label mb-1" :for="data.selector+'-classification'" >
-                Classification
-              </label>
-              <select class="form-select" :id="data.selector+'-classification'" v-model="new_classification">
-                <option v-for="class_options in [...this.$store.state.classifications]" :key="class_options.value" :value="class_options.value">{{class_options.label}}</option>
-              </select>
-
-            </div>
-            <div class="mb-3">
-              <input class="form-check-input" type="checkbox" value="" :id="data.selector+'-recursive'" v-model="recursive">
-              <label class="form-check-label px-1" :for="data.selector+'-recursive'" >
-                Recursive
-              </label>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            <button type="submit" class="btn btn-primary" data-bs-dismiss="modal">Submit</button>
-          </div>
-        </form>
-      </div>
+  <dialog ref="modal" class="w-full max-w-md rounded-card border border-black/10 bg-white p-3 text-black dark:border-white/10 dark:bg-panel dark:text-white" :aria-labelledby="data.selector+'-label'" aria-hidden="true">
+    <div class="flex items-center justify-between gap-2">
+      <h5 class="font-semibold" :id="data.selector+'-label'">{{ data.title }}</h5>
+      <button type="button" class="cursor-pointer rounded-md border border-black/15 px-3 py-2 dark:border-white/15" @click="$refs.modal.close()" aria-label="Close">×</button>
     </div>
-  </div>
+    <form @submit="updateDirectory">
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label :for="data.selector+'-classification'">Classification</label>
+          <select class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" :id="data.selector+'-classification'" v-model="new_classification">
+            <option v-for="class_options in [...this.$store.state.classifications]" :key="class_options.value" :value="class_options.value">{{class_options.label}}</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1">
+          <input class="size-4 accent-accent" type="checkbox" value="" :id="data.selector+'-recursive'" v-model="recursive">
+          <label :for="data.selector+'-recursive'">Recursive</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="cursor-pointer rounded-md border border-black/15 px-3 py-2 dark:border-white/15" @click="$refs.modal.close()">Close</button>
+        <button type="submit" class="rounded-md bg-accent px-3 py-2 text-white" @click="$refs.modal.close()">Submit</button>
+      </div>
+    </form>
+  </dialog>
 </template>
 
 <script>
 import {useToast} from "vue-toast-notification";
 import api from "@/api";
-import 'bootstrap/js/dist/modal'
 
 export default {
   name: "ComicCard",
@@ -93,6 +79,9 @@ export default {
       recursive: true
     }},
   methods: {
+    openModal () {
+      this.$refs.modal.showModal()
+    },
     updateThumbnail () {
       api.get('/api/generate_thumbnail/' + this.data.selector + '/')
         .then((response) => {
@@ -181,35 +170,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-.card-title a {
-  color: white;
-  text-shadow: .2rem .2rem .3rem black ;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  text-decoration: none;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
-  width: 100%;
-}
-
-.card .unread-badge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    padding: 5px;
-    color: #fff;
-}
-.dropdown-item {
-  cursor: pointer;
-}
-.card .classification-badge {
-  position:absolute;
-  top:10px;
-  right: 10px;
-  padding:5px;
-  color:black;
-}
-</style>

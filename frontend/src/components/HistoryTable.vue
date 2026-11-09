@@ -1,35 +1,27 @@
 <template>
-  <div class="container">
-    <div class="row">
-      <div class="col d-flex align-items-center">
-        <form class="form-inline ">
-          <label class="my-1 px-1" for="selectChoices">Show</label>
-          <select class="custom-select my-1 mr-sm-2 " id="selectChoices" v-model="this.page_size" @change="this.setPage(this.page)">
-            <option value="10">10</option>
-            <option value="25">25</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
+  <div class="flex flex-col gap-3 p-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <form class="flex items-center gap-1">
+        <label class="px-1" for="selectChoices">Show</label>
+        <select class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" id="selectChoices" v-model="this.page_size" @change="this.setPage(this.page)">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
           </select>
-          <label class="my-1 px-1" for="selectChoices">entries</label>
-        </form>
-      </div>
-      <div class="col d-flex justify-content-end">
-        <form class="form-inline">
-          <div class="form-floating">
-            <input type="text" class="form-control" id="floatingInput" placeholder="name@example.com" v-model="search_text" @keyup="this.debounceInput()">
-            <label for="floatingInput">Search</label>
-          </div>
-        </form>
-      </div>
+        <label class="px-1" for="selectChoices">entries</label>
+      </form>
+      <form class="flex flex-wrap items-center justify-end gap-1">
+        <input type="text" class="min-w-[10rem] flex-1 rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" id="floatingInput" placeholder="name@example.com" v-model="search_text" @keyup="this.debounceInput()">
+        <label class="px-1 text-black/60 dark:text-white/60" for="floatingInput">Search</label>
+      </form>
     </div>
-    <div class="row">
-      <h2>Reading History</h2>
-    </div>
-    <div class="row">
-      <table class="table table-striped table-bordered">
-        <caption>Recent Comics</caption>
+    <h2>Reading History</h2>
+    <div class="rounded-card border border-black/10 bg-white p-3 dark:border-white/10 dark:bg-panel">
+      <table class="w-full border-collapse text-sm [&_th]:p-2 [&_th]:text-left [&_td]:p-2 [&_tbody_tr]:border-b [&_tbody_tr]:border-black/10 [&_tbody_tr]:last:border-b-0 dark:[&_tbody_tr]:border-white/10">
+        <caption class="sr-only">Recent Comics</caption>
         <thead>
-          <tr>
+          <tr class="text-xs font-semibold uppercase text-black/60 dark:text-white/60">
             <th scope="col"></th>
             <th scope="col">Comic</th>
             <th scope="col">Date Read</th>
@@ -39,27 +31,35 @@
         <tbody>
           <template v-for="item in comics" :key="item.id">
             <tr>
-              <th scope="row"><font-awesome-icon icon='book' class="" /></th>
-              <td><router-link :to="{name: 'read', params: { selector: item.selector }}" class="" >{{ item.file_name }}</router-link></td>
-              <td>{{ timeago(item.last_read_time) }}</td>
-              <td>{{ get_status(item) }}</td>
+              <th scope="row"><font-awesome-icon icon='book' /></th>
+              <td><router-link class="text-accent" :to="{name: 'read', params: { selector: item.selector }}">{{ item.file_name }}</router-link></td>
+              <td class="whitespace-nowrap text-black/60 dark:text-white/60">{{ timeago(item.last_read_time) }}</td>
+              <td><span class="rounded-card bg-black/5 px-2 py-1 dark:bg-white/10">{{ get_status(item) }}</span></td>
             </tr>
           </template>
         </tbody>
       </table>
     </div>
-    <div class="row">
-      <div class="col">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
         Showing page {{ this.page }} of {{ this.page_count }} pages.
       </div>
-      <div class="col d-flex justify-content-end">
+      <div class="flex justify-end">
         <paginate
           v-model="this.page"
           :page-count="this.page_count"
           :click-handler="this.setPage"
           :prev-text="'Prev'"
           :next-text="'Next'"
-          :container-class="'pagination '"
+          :container-class="'flex flex-wrap items-center gap-1'"
+          :page-class="page_class"
+          :page-link-class="link_class"
+          :prev-class="page_class"
+          :prev-link-class="link_class"
+          :next-class="page_class"
+          :next-link-class="link_class"
+          :active-class="'border-accent bg-accent'"
+          :disabled-class="'opacity-50'"
         >
         </paginate>
       </div>
@@ -86,7 +86,9 @@ export default {
       comics: [],
       timeout: null,
       func_selected: 'choose',
-      feed_id: ''
+      feed_id: '',
+      page_class: 'rounded-card border border-black/15 px-2 py-1 dark:border-white/15',
+      link_class: 'cursor-pointer text-black dark:text-white'
   }},
   methods: {
     updateComicList () {
@@ -141,7 +143,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-
-</style>

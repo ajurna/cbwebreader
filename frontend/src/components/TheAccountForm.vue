@@ -1,23 +1,23 @@
 <template>
-  <div class="container">
-    <form @submit="updateAccount">
-      <label class="form-label">Username</label>
-      <input class="form-control" readonly type="text" v-model="username" />
+  <div class="mx-auto rounded-card border border-black/10 bg-white p-3 lg:w-2/3 dark:border-white/10 dark:bg-panel">
+    <form @submit="updateAccount" class="flex flex-col gap-3">
+      <label class="block mb-1 text-sm">Username</label>
+      <input class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" readonly type="text" v-model="username" />
 
-      <label class="form-label">Email address</label>
-      <input placeholder="" class="form-control" type="email" v-model="email" />
+      <label class="block mb-1 text-sm">Email address</label>
+      <input placeholder="" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="email" v-model="email" />
 
-      <label class="form-label">Current Password</label>
-      <input placeholder="Enter Current Password" class="form-control" type="password" v-model="current_password"/>
-      <div class="form-text">Must enter current password to change settings.</div>
+      <label class="block mb-1 text-sm">Current Password</label>
+      <input placeholder="Enter Current Password" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="password" v-model="current_password"/>
+      <div class="text-black/60 dark:text-white/60">Must enter current password to change settings.</div>
 
-      <label class="form-label">New Password</label><input placeholder="Enter New Password" class="form-control" type="password" v-model="new_password"/>
-      <div class="form-text">Must be at least 9 characters long.</div>
+      <label class="block mb-1 text-sm">New Password</label><input placeholder="Enter New Password" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="password" v-model="new_password"/>
+      <div class="text-black/60 dark:text-white/60">Must be at least 9 characters long.</div>
 
-      <label class="form-label">New Password Confirm</label><input placeholder="Enter New Password" class="form-control" type="password" v-model="new_password_confirm"/>
-      <div class="form-text">Must be at least 9 characters long.</div>
+      <label class="block mb-1 text-sm">New Password Confirm</label><input placeholder="Enter New Password" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="password" v-model="new_password_confirm"/>
+      <div class="text-black/60 dark:text-white/60">Must be at least 9 characters long.</div>
 
-      <button class="btn btn-primary" type="submit">Save</button>
+      <button class="rounded-md bg-accent px-3 py-2 text-white" type="submit">Save</button>
     </form>
 
   </div>
@@ -94,7 +94,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-</style>

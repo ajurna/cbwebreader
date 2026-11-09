@@ -3,8 +3,7 @@ import App from './App.vue'
 import ToastPlugin from 'vue-toast-notification';
 import 'vue-toast-notification/dist/theme-default.css';
 
-import 'bootstrap/dist/css/bootstrap.min.css'
-import 'bootstrap/js/dist/dropdown'
+import './assets/tailwind.css'
 
 
 

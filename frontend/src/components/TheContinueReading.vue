@@ -1,16 +1,17 @@
 <template>
-  <div class="container" v-if="comics.length">
+  <div class="mx-auto max-w-7xl p-2" v-if="comics.length">
     <h4>Continue reading</h4>
-    <div class="shelf">
-      <router-link class="shelf-card" v-for="item in comics" :key="item.selector" :to="{ name: 'read', params: { selector: item.selector } }">
-        <div class="thumb">
-          <img :src="item.thumbnail" :alt="item.title" />
-          <div class="bar"><div class="fill" :style="{ width: percent(item) }"></div></div>
+    <div class="flex flex-nowrap gap-3 overflow-x-auto pb-2">
+      <router-link class="w-[150px] flex-none rounded-card border border-black/10 bg-white p-2 text-inherit no-underline dark:border-white/10 dark:bg-panel" v-for="item in comics" :key="item.selector" :to="{ name: 'read', params: { selector: item.selector } }">
+        <div class="relative">
+          <img :src="item.thumbnail" :alt="item.title" class="h-[200px] w-full rounded-md object-cover bg-black/10 dark:bg-white/15" />
+          <!-- fill stays a bare hook class: test/continuereading.test.js finds the bar by it. -->
+          <div class="mt-1 h-1 rounded-full bg-black/10 dark:bg-white/15"><div class="fill h-full rounded-full bg-accent" :style="{ width: percent(item) }"></div></div>
         </div>
-        <div class="meta">
-          <div class="title">{{ item.title }}</div>
-          <div class="sub" v-if="item.on_deck"><span class="badge">On deck</span></div>
-          <div class="sub" v-else>{{ item.progress }} / {{ item.total }} · {{ timeago(item.last_read_time) }}</div>
+        <div class="pt-1 text-[0.9rem]">
+          <div class="truncate">{{ item.title }}</div>
+          <div class="text-[0.8rem] text-black/60 dark:text-white/60" v-if="item.on_deck"><span class="rounded bg-accent px-1.5 py-0.5 text-[0.75rem] text-white">On deck</span></div>
+          <div class="text-[0.8rem] text-black/60 dark:text-white/60" v-else>{{ item.progress }} / {{ item.total }} · {{ timeago(item.last_read_time) }}</div>
         </div>
       </router-link>
     </div>
@@ -51,68 +52,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.shelf {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: 12px;
-  padding-bottom: 8px;
-}
-
-.shelf-card {
-  flex: 0 0 auto;
-  width: 150px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.thumb {
-  position: relative;
-}
-
-.thumb img {
-  width: 100%;
-  height: 200px;
-  object-fit: cover;
-  border-radius: 4px;
-  background: #e9ecef;
-}
-
-.bar {
-  height: 4px;
-  margin-top: 4px;
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.bar .fill {
-  height: 100%;
-  background: #007bff;
-}
-
-.meta {
-  padding-top: 4px;
-  font-size: 0.9rem;
-}
-
-.title {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sub {
-  font-size: 0.8rem;
-  color: #6c757d;
-}
-
-.badge {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 3px;
-  background: #007bff;
-  color: #fff;
-  font-size: 0.75rem;
-}
-</style>

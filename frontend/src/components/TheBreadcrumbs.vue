@@ -1,19 +1,19 @@
 <template>
-  <nav aria-label="breadcrumb" class="px-5">
-    <ol class="breadcrumb " >
+  <nav aria-label="breadcrumb" class="bg-black/5 px-5 py-2 dark:bg-panel">
+    <ol class="flex flex-wrap items-center gap-2">
       <template v-for="(item, index) in crumbs" :key="item.id">
         <template v-if="index !== crumbs.length - 1">
-          <li class="breadcrumb-item" v-if="item.selector">
-            <router-link :to="{'name': 'browse', params: { selector: item.selector }}">{{ item.name }}</router-link>
+          <li v-if="item.selector">
+            <router-link :to="{'name': 'browse', params: { selector: item.selector }}" class="no-underline text-black dark:text-white">{{ item.name }}</router-link>
           </li>
-          <li class="breadcrumb-item" v-else-if="item.route">
-            <router-link :to="item.route">{{ item.name }}</router-link>
+          <li v-else-if="item.route">
+            <router-link :to="item.route" class="no-underline text-black dark:text-white">{{ item.name }}</router-link>
           </li>
-          <li class="breadcrumb-item" v-else>
-            <router-link :to="{'name': 'browse'}">{{ item.name }}</router-link>
+          <li v-else>
+            <router-link :to="{'name': 'browse'}" class="no-underline text-black dark:text-white">{{ item.name }}</router-link>
           </li>
         </template>
-        <li class="breadcrumb-item active" aria-current="page" v-else>{{ item.name }}</li>
+        <li class="text-black/60 dark:text-white/60" v-else aria-current="page">{{ item.name }}</li>
       </template>
     </ol>
   </nav>
@@ -64,12 +64,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.breadcrumb-item a {
-  text-decoration: none;
-}
-nav {
-  background: lightgrey;
-}
-</style>

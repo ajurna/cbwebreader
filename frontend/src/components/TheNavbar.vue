@@ -1,46 +1,38 @@
 <template>
-  <nav class="navbar navbar-expand-lg bg-light">
-    <div class="container-fluid">
-      <a class="navbar-brand" href="#"><img src="/static/img/logo.svg" width="35" class="d-inline-block align-top" alt="CB"> Web Reader</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <!-- Show these links only when user is authenticated -->
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0" v-if="isAuthenticated">
-          <li class="nav-item">
-            <router-link :to="{name: 'browse'}" class="nav-link" >Browse</router-link>
-          </li>
-          <li class="nav-item">
-            <router-link :to="{name: 'recent'}" class="nav-link" >Recent</router-link>
-          </li>
-          <li class="nav-item">
-            <router-link :to="{name: 'history'}" class="nav-link" >History</router-link>
-          </li>
-          <li class="nav-item">
-            <router-link :to="{name: 'account'}" class="nav-link" >Account</router-link>
-          </li>
-          <li class="nav-item">
-            <router-link :to="{name: 'user'}" class="nav-link" v-if="this.$store.getters.is_superuser">Users</router-link>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" @click="logout">Log Out</a>
-          </li>
-        </ul>
-        <!-- Show login link when user is not authenticated -->
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0" v-else>
-          <li class="nav-item">
-            <router-link :to="{name: 'login'}" class="nav-link">Log In</router-link>
-          </li>
-        </ul>
-      </div>
-    </div>
+  <nav class="flex flex-wrap items-center gap-3 bg-black/5 p-3 dark:bg-panel">
+    <a class="flex items-center gap-2 font-semibold" href="#"><img src="/static/img/logo.svg" width="35" class="inline-block align-top" alt="CB"> Web Reader</a>
+    <!-- Show these links only when user is authenticated -->
+    <ul class="flex flex-wrap items-center gap-3" v-if="isAuthenticated">
+      <li>
+        <router-link :to="{name: 'browse'}" class="text-black dark:text-white" >Browse</router-link>
+      </li>
+      <li>
+        <router-link :to="{name: 'recent'}" class="text-black dark:text-white" >Recent</router-link>
+      </li>
+      <li>
+        <router-link :to="{name: 'history'}" class="text-black dark:text-white" >History</router-link>
+      </li>
+      <li>
+        <router-link :to="{name: 'account'}" class="text-black dark:text-white" >Account</router-link>
+      </li>
+      <li>
+        <router-link :to="{name: 'user'}" class="text-black dark:text-white" v-if="this.$store.getters.is_superuser">Users</router-link>
+      </li>
+      <li>
+        <a class="cursor-pointer text-black dark:text-white" @click="logout">Log Out</a>
+      </li>
+    </ul>
+    <!-- Show login link when user is not authenticated -->
+    <ul class="flex flex-wrap items-center gap-3" v-else>
+      <li>
+        <router-link :to="{name: 'login'}" class="text-black dark:text-white">Log In</router-link>
+      </li>
+    </ul>
   </nav>
 </template>
 <script>
 import store from "@/store";
 import router from "@/router";
-import 'bootstrap/js/dist/collapse'
 export default {
   name: "TheNavbar",
   components: { },
@@ -62,9 +54,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.nav-link {
-  cursor: pointer;
-}
-</style>

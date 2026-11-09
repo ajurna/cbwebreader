@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Tokens the restyled pages use. Tailwind dark: variants follow the OS with
+   prefers-color-scheme, so no toggle is needed for system-aware dark mode. */
+@theme {
+  --color-panel: #1b1f27;
+  --color-accent: #6ea8fe;
+  --radius-card: 14px;
+}
+
+@layer base {
+  body {
+    font-family: system-ui, sans-serif;
+    background: #f5f6f8;
+    color: #16181d;
+  }
+
+  @variant dark {
+    body {
+      background: #12141a;
+      color: #e8ecf1;
+    }
+  }
+}

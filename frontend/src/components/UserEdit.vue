@@ -1,23 +1,21 @@
 <template>
-  <div class="container">
-    <form @submit="saveForm">
-      <label class="form-label">Username</label>
-      <input class="form-control" readonly="" type="text" v-model="username" />
+  <div class="rounded-card border border-black/10 bg-white p-3 dark:border-white/10 dark:bg-panel">
+    <form @submit="saveForm" class="flex flex-col gap-3">
+      <label class="block mb-1 text-sm">Username</label>
+      <input class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" readonly="" type="text" v-model="username" />
 
-      <label class="form-label">Email address</label>
-      <input placeholder="" class="form-control" type="email" v-model="email"/>
+      <label class="block mb-1 text-sm">Email address</label>
+      <input placeholder="" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="email" v-model="email"/>
 
-      <label class="form-label">Classification</label>
-      <select aria-label="Default select example" class="form-select" v-model="classification">
+      <label class="block mb-1 text-sm">Classification</label>
+      <select aria-label="Default select example" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" v-model="classification">
         <option v-for="class_opt in [...this.$store.state.classifications]" :key="class_opt.value" :value="class_opt.value">{{class_opt.label}}</option>
       </select>
 
-      <div class="row mt-2">
-        <div class="col">
-          <button type="submit" class="btn btn-primary me-5">Save</button>
-          <confirm-button class="me-5" label="Reset Password" :action="resetPassword" />
-          <confirm-button label="Delete User" :action="deleteUser" />
-        </div>
+      <div class="flex flex-wrap items-center gap-2 mt-2">
+        <button type="submit" class="rounded-md bg-accent px-3 py-2 text-white">Save</button>
+        <confirm-button label="Reset Password" :action="resetPassword" />
+        <confirm-button label="Delete User" :action="deleteUser" />
       </div>
     </form>
   </div>

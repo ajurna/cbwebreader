@@ -15,7 +15,7 @@
             :src="mode === 'scroll' ? image_url(page) : null"
             :data-src="mode === 'paged' ? image_url(page) : null"
             :loading="mode === 'scroll' ? 'lazy' : null"
-            class="w-100"
+            class="w-full"
             :alt="page"
           >
           <span class="page-mark" aria-hidden="true">{{ page }}</span>
@@ -25,14 +25,14 @@
       <div class="sentinel" ref="sentinel" v-if="mode === 'scroll' && rendered < pages"></div>
     </div>
   </div>
-  <div class="reading-progress" v-if="pages > 1">
-    <div class="progress position-relative" role="progressbar" aria-label="Reading progress" :aria-valuenow="progress_percent" aria-valuemin="0" aria-valuemax="100">
-      <div class="progress-bar" :style="'width: ' + progress_percent + '%;'"></div>
-      <small class="justify-content-center d-flex position-absolute w-100 h-100 text-muted" style="line-height: normal">{{ progress_percent }}%</small>
+  <div class="reading-progress fixed left-1/2 top-2 z-[1030] w-40 -translate-x-1/2 cursor-default rounded-card border border-black/10 bg-white px-1.5 py-1 pointer-events-none dark:border-white/10 dark:bg-panel" v-if="pages > 1">
+    <div class="flex h-4 rounded-full bg-black/10 dark:bg-white/20" role="progressbar" aria-label="Reading progress" :aria-valuenow="progress_percent" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar h-full rounded-full bg-accent" :style="'width: ' + progress_percent + '%;'"></div>
+      <small class="absolute inset-0 flex items-center justify-center text-black/60 dark:text-white/60" style="line-height: normal">{{ progress_percent }}%</small>
     </div>
   </div>
-  <div class="navButtons">
-    <div class="nav-item pager" role="group" aria-label="Position in this comic" v-if="pages">
+  <div class="navButtons fixed bottom-0 left-1/2 z-[1030] max-w-[100vw] -translate-x-1/2 cursor-pointer flex flex-wrap items-center gap-2 pb-2">
+    <div class="nav-item pager flex flex-wrap items-center gap-2" role="group" aria-label="Position in this comic" v-if="pages">
       <input
         type="text"
         inputmode="numeric"
@@ -42,16 +42,16 @@
         :value="page_position"
         @change="jump_to_page"
       />
-      <span class="text-muted small-text">&nbsp;/ {{ pages }}</span>
+      <span class="text-xs text-black/60 dark:text-white/60">&nbsp;/ {{ pages }}</span>
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary"
+        class="cursor-pointer rounded-md border border-black/15 px-2 py-1 dark:border-white/15"
         title="Previous page"
         @click="prevPage()"
       >‹</button>
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary"
+        class="cursor-pointer rounded-md border border-black/15 px-2 py-1 dark:border-white/15"
         title="Next page"
         @click="nextPage()"
       >›</button>
@@ -59,14 +59,14 @@
     <div class="nav-item">
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary"
+        class="cursor-pointer rounded-md border border-black/15 px-2 py-1 dark:border-white/15"
         :title="'Read this comic ' + other_mode"
         @click="setMode(this.mode === 'paged' ? 'scroll' : 'paged')"
       >{{ other_mode }}</button>
     </div>
     <div class="nav-item" v-if="directory">
       <router-link
-        class="btn btn-sm btn-outline-secondary ghost"
+        class="cursor-pointer rounded-md border border-black/15 px-2 py-1 text-black/60 hover:text-black dark:border-white/15 dark:text-white/60 dark:hover:text-white"
         :to="{ name: 'browse', params: { selector: directory } }"
         title="Back to this folder"
       >Folder</router-link>
@@ -74,41 +74,41 @@
     <div class="nav-item">
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary"
-        :class="{ active: show_options }"
+        class="cursor-pointer rounded-md border px-2 py-1 dark:border-white/15"
+        :class="(show_options ? 'border-accent bg-accent text-white' : 'border-black/15')"
         :aria-pressed="show_options ? 'true' : 'false'"
         @click="show_options = !show_options"
       >?</button>
     </div>
   </div>
-  <div class="options" v-if="show_options" role="dialog" aria-label="Reading options and keyboard shortcuts">
-    <div class="options-head">
+  <div class="options fixed right-3 bottom-16 z-20 max-w-[340px] rounded-card border border-black/10 bg-white p-3 text-sm dark:border-white/10 dark:bg-panel" v-if="show_options" role="dialog" aria-label="Reading options and keyboard shortcuts">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
       <strong>Page size</strong>
-      <button type="button" class="btn btn-sm btn-outline-secondary" @click="show_options = false">Close</button>
+      <button type="button" class="cursor-pointer rounded-md border border-black/15 px-2 py-1 dark:border-white/15" @click="show_options = false">Close</button>
     </div>
-    <div class="btn-group btn-group-sm" role="group" aria-label="Page size" v-if="mode === 'scroll'">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Page size" v-if="mode === 'scroll'">
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary"
-        :class="{ active: fit === 'width' }"
+        class="cursor-pointer rounded-md border px-2 py-1 dark:border-white/15"
+        :class="(fit === 'width' ? 'border-accent bg-accent text-white' : 'border-black/15')"
         @click="set_fit('width')"
       >Fit width</button>
       <button
         type="button"
-        class="btn btn-sm btn-outline-secondary"
-        :class="{ active: fit === 'page' }"
+        class="cursor-pointer rounded-md border px-2 py-1 dark:border-white/15"
+        :class="(fit === 'page' ? 'border-accent bg-accent text-white' : 'border-black/15')"
         @click="set_fit('page')"
       >Fit page</button>
     </div>
-    <div class="btn-group btn-group-sm" role="group" aria-label="Zoom" v-if="mode === 'scroll'">
-      <button type="button" class="btn btn-sm btn-outline-secondary" @click="zoom_by(-ZOOM_STEP)">−</button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" @click="zoom_by(ZOOM_STEP)">+</button>
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Zoom" v-if="mode === 'scroll'">
+      <button type="button" class="cursor-pointer rounded-md border border-black/15 px-2 py-1 dark:border-white/15" @click="zoom_by(-ZOOM_STEP)">−</button>
+      <button type="button" class="cursor-pointer rounded-md border border-black/15 px-2 py-1 dark:border-white/15" @click="zoom_by(ZOOM_STEP)">+</button>
     </div>
     <table>
       <tbody>
         <tr v-for="shortcut in shortcuts" :key="shortcut.keys">
-          <td><kbd>{{ shortcut.keys }}</kbd></td>
-          <td>{{ shortcut.action }}</td>
+          <td class="align-top py-0.5 pr-2"><kbd class="font-inherit whitespace-nowrap">{{ shortcut.keys }}</kbd></td>
+          <td class="align-top py-0.5 pr-2">{{ shortcut.action }}</td>
         </tr>
       </tbody>
     </table>
@@ -845,99 +845,14 @@ export default {
 
 
 <style scoped>
-/* The bar is one row that does not wrap: the controls it holds are few and each is
-   narrow, so nothing here needs to scroll sideways. */
-.navButtons {
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: 0;
-    z-index: 1030;
-  width: auto;
-  max-width: 100vw;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-  cursor: pointer;
-}
-
-/* What the page field is grouped with: the count of pages next to the page number makes
-   the position readable as a position rather than as a number on its own. */
-.pager {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* The progress bar is at the top centre, away from the controls, because the page fills
-   the middle of the screen and the bar must not compete with it; the light backdrop is
-   the one the settings panel uses, so it stays legible over artwork, and pointer-events:
-   none leaves the page underneath clickable and scrollable. */
-.reading-progress {
-  position: fixed;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 160px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.9);
-  z-index: 1030;
-  pointer-events: none;
-  cursor: default;
-}
-
-/* The link back to the folder is always there but stays quiet until it is hovered or
-   focused, so it does not compete with the page. */
-.ghost {
-  opacity: 0.45;
-}
-
-.ghost:hover,
-.ghost:focus {
-  opacity: 1;
-}
+/* Rules utilities cannot express: the pane and the image sizing, reveal's .present, and
+   two things with no utility - the text-shadow behind a page number and `font: inherit`. */
+/* paged mode: the page scrolls in the document, not in a pane. */
 section {
   padding-bottom: 60px;
 }
 
-.options {
-  position: fixed;
-  right: 12px;
-  bottom: 64px;
-  max-width: 340px;
-  padding: 10px 12px;
-  border: 1px solid #adb5bd;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.95);
-  font-size: 0.85rem;
-  z-index: 20;
-}
-
-.options-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.options td {
-  padding: 2px 8px 2px 0;
-  vertical-align: top;
-}
-
-.options kbd {
-  font-family: inherit;
-  white-space: nowrap;
-}
-
-/* The page field is part of the readout, not a control that stands on its own: it takes
-   the bar's colours so the position reads as one line. It is an input, so it is as wide
-   as the number typed in it, and this is only the least it will be - wide enough that
-   the highest page number a book can have is readable, and no wider, since it sits
-   inside the row of controls over the page it belongs to. */
+/* the readout is part of the line, not a control that stands on its own. */
 .page-field {
   border: 0;
   background: transparent;
@@ -949,18 +864,12 @@ section {
   min-width: 1.6em;
 }
 
-/* reveal.css is deliberately not loaded, so visibility is the `hidden` attribute and
-   reveal's own transition classes do nothing. A transition cannot run across
-   display:none -> block, so paged mode uses an animation on the slide that becomes
-   present; continuous mode uses a transition driven by the IntersectionObserver. */
+/* reveal.css is not loaded, so a transition cannot cross display:none -> block. */
 .reveal section.present img {
   animation: page-fade 0.3s ease;
 }
 
-/* The pane is a scroll container, so the wheel, the touch drag and the scrollbar all
-   work inside it and what it scrolls is the height of the pages as they are drawn.
-   It starts below the progress bar and stops above the row of controls, which is where
-   the bottom bar sits: the inset is the height of each, so neither covers a page. */
+/* custom properties have no utility; the inset keeps the bar and the controls off a page. */
 .continuous .pane {
   --pane-w: 100vw;
   --pane-h: calc(100vh - 96px);
@@ -975,18 +884,12 @@ section {
   z-index: 1;
 }
 
-/* Every page is a box of its own rather than a loose image in the flow, so the number of
-   the page can be drawn where the page is: a number pinned to the pane would sit over a
-   neighbouring page whenever this one is narrower than the window it is shown in. The box
-   is what is sized, and the image fills it. */
+/* the box is sized, the image fills it, and the page number is pinned to it. */
 .reveal .page {
   position: relative;
 }
 
-/* The box is what the pane sizes, and the image fills it at its own shape: sizing the
-   box rather than the image is what lets a page be marked with its own number, and what
-   leaves the image undistorted - only a box the page reported a height for is asked of it.
-   The image is a block so it does not sit on a text baseline inside its box. */
+/* block so the image does not sit on a text baseline inside its box. */
 .continuous .pane .page img {
   display: block;
   height: auto;
@@ -996,20 +899,12 @@ section {
   width: calc(var(--pane-w) * var(--page-zoom));
 }
 
-/* Fit page is the widest a page can be and still be seen whole: the pane height times
-   the page aspect ratio, or the pane width when that is narrower. */
+/* fit page is the widest a page can be and still be seen whole. */
 .continuous .pane.fit-page .page {
   width: min(calc(var(--pane-w) * var(--page-zoom)), calc(var(--pane-h) * var(--page-ratio) * var(--page-zoom)));
 }
 
-/* The page number is a stamp on the sheet it belongs to, in the corner where the reader
-   looks for it. The digits are translucent so they sit with the artwork rather than as a
-   panel over it, and the halo behind them is what carries the contrast - on a pale page
-   the translucent digits alone would be the colour of the page. The size does not follow
-   the zoom: this is a corner mark, and one that grew with the page would end up covering
-   the art it is written over, and it stays at the page's corner wherever the reader is.
-   It is not interactive, and it is hidden from readers who are told the page number by
-   the image's own description. */
+/* the halo is what carries the contrast; text-shadow has no utility, and the size must not follow the zoom. */
 .reveal .page-mark {
   position: absolute;
   top: 8px;
@@ -1022,27 +917,13 @@ section {
   pointer-events: none;
 }
 
-/* A page is centred when it is narrower than the pane, and the gutter between pages is
-   only what keeps two from touching: the clearance from the controls is the pane's inset.
-   The 60px below a page is for paged mode, where the page scrolls in the document. */
+/* centred when narrower than the pane; the clearance from the controls is the pane's inset. */
 .continuous .pane section {
   display: flex;
   justify-content: center;
   align-items: flex-start;
   padding-bottom: 12px;
 }
-
-/* Nothing snaps here on purpose. A snap area is the size of a page, so proximity would
-   take the next page edge as soon as a pan starts and hold the reader there: that hold
-   is the freeze the reader feels between pages, not a page settling into place. A page
-   chosen from the pager is aligned by scrolling its section to the top of the pane, which
-   is exact with or without snapping. */
-
-/* The pane does not fade its pages: a sheet that is half transparent while it slides in
-   is read as a blank gap, and the page being solid the moment it is in the pane is the
-   point of the pane. What is late is the fetch and the decode, and both are asked for
-   ahead of the reader above. One page at a time still fades, because there the page is
-   swapped rather than moved. */
 
 @keyframes page-fade {
   from { opacity: 0; }

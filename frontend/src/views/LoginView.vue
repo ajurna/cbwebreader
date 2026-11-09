@@ -1,29 +1,22 @@
 <template>
-  <div class="container">
-    <div class="row" v-if="!initialSetupRequired">
-      <div class="col col-lg-4" />
-      <div class="col col-lg-4" id="login-col">
-        <!-- Display error message if present -->
-        <div class="alert alert-danger" v-if="errorMessage">
-          {{ errorMessage }}
-        </div>
-
-        <form @submit="login" v-on:submit.prevent="onSubmit">
-          <label class="form-label" for="username">Username</label>
-          <input id="username" placeholder="username" aria-describedby="loginFormControlInputHelpInline" class="form-control" type="text" v-model="username" />
-          <div class="form-text" id="loginFormControlInputHelpInline">Please enter your username</div>
-
-          <label class="form-label" for="password">password</label>
-          <input id="password" placeholder="password" aria-describedby="loginFormControlInputHelpInline" class="form-control" type="password" v-model="password"/>
-          <div class="form-text" id="loginFormControlInputHelpInline">Please enter your password</div>
-
-          <button class="btn btn-primary mb-3" type="submit">Login</button>
-        </form>
+  <div class="mx-auto max-w-md p-2">
+    <div v-if="!initialSetupRequired">
+      <div class="rounded-card border border-red-600/40 bg-red-100 p-3 text-red-900 dark:bg-red-950 dark:text-red-200" v-if="errorMessage">
+        {{ errorMessage }}
       </div>
+      <form class="flex flex-col gap-1" @submit="login" v-on:submit.prevent="onSubmit">
+        <label class="block mb-1 text-sm" for="username">Username</label>
+        <input id="username" placeholder="username" aria-describedby="loginFormControlInputHelpInline" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel dark:text-white" type="text" v-model="username" />
+        <div class="text-black/60 dark:text-white/60" id="loginFormControlInputHelpInline">Please enter your username</div>
+
+        <label class="block mb-1 text-sm" for="password">password</label>
+        <input id="password" placeholder="password" aria-describedby="loginFormControlInputHelpInline" class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel dark:text-white" type="password" v-model="password" />
+        <div class="text-black/60 dark:text-white/60" id="loginFormControlInputHelpInline">Please enter your password</div>
+
+        <button class="rounded-md bg-accent px-3 py-2 text-white mt-3" type="submit">Login</button>
+      </form>
     </div>
-    <div class="row">
-      <initial-setup v-if="initialSetupRequired" />
-    </div>
+    <initial-setup v-if="initialSetupRequired" />
   </div>
 </template>
 
@@ -69,7 +62,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-</style>

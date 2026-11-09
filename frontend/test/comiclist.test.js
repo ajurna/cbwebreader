@@ -19,17 +19,20 @@ function page(results, count = results.length, page_size = 10) {
   return { data: { count, page_size, results } }
 }
 
+// jsdom has no IntersectionObserver, so the test supplies one it can trigger by hand.
+vi.stubGlobal('IntersectionObserver', class {
+  constructor(callback) { this.callback = callback }
+  observe() {}
+  disconnect() {}
+  trigger() { this.callback([{ isIntersecting: true }]) }
+})
+
 function mountList(props = {}) {
   return mount(TheComicList, {
     props: { selector: props.selector ?? '' },
     global: {
       stubs: {
         'font-awesome-icon': true,
-        paginate: {
-          name: 'Paginate',
-          props: ['pageCount'],
-          template: '<div class="pager-stub">{{ pageCount }}</div>',
-        },
         ComicCard: {
           name: 'ComicCard',
           props: ['data'],
@@ -69,22 +72,28 @@ describe('TheComicList', () => {
     expect(wrapper.vm.comics).toHaveLength(3)
   })
 
-  it('shows the pager only when there is more than one page', async () => {
+  it('loads the next page when the sentinel is scrolled into view', async () => {
     api.get.mockResolvedValue(page(BOOKS, 12))
     const wrapper = mountList()
     await flushPromises()
 
-    expect(wrapper.vm.page_count).toBe(2)
-    expect(wrapper.text()).toContain('Showing page 1 of 2')
-    expect(wrapper.find('.pager-stub').text()).toBe('2')
+    wrapper.vm.observer.trigger()
+    await flushPromises()
+
+    expect(api.get).toHaveBeenLastCalledWith('/api/browse/', { params: { page: 2, page_size: 10 } })
+    expect(wrapper.vm.comics).toHaveLength(6)
+    expect(wrapper.text()).toContain('Scroll for more')
   })
 
-  it('keeps the search box when there is only one page', async () => {
+  it('does not ask for more when everything is loaded', async () => {
     const wrapper = mountList()
     await flushPromises()
 
-    expect(wrapper.vm.page_count).toBe(1)
-    expect(wrapper.find('.pager-stub').exists()).toBe(false)
+    expect(wrapper.vm.count).toBe(3)
+    wrapper.vm.loadNext()
+    await flushPromises()
+
+    expect(api.get).toHaveBeenCalledTimes(1)
     expect(wrapper.find('input[aria-label="Filter comics by name"]').exists()).toBe(true)
   })
 
@@ -110,27 +119,36 @@ describe('TheComicList', () => {
     expect(api.get).toHaveBeenLastCalledWith('/api/browse/', { params: { page: 1, page_size: 10, read: 'true' } })
   })
 
-  it('requests another page when the pager is used', async () => {
+  it('refetches every page already on screen after an action', async () => {
+    api.get.mockResolvedValue(page(BOOKS, 12))
+    const wrapper = mountList()
+    await flushPromises()
+    wrapper.vm.loadNext()
+    await flushPromises()
+
+    api.get.mockClear()
+    api.put.mockResolvedValue({ data: [] })
+    wrapper.vm.markAll('mark_read')
+    await flushPromises()
+
+    expect(api.get.mock.calls.map((call) => call[1].params.page)).toEqual([1, 2])
+    expect(wrapper.vm.comics).toHaveLength(6)
+  })
+
+  it('stops loading more when the page number is no longer valid', async () => {
     api.get.mockResolvedValue(page(BOOKS, 12))
     const wrapper = mountList()
     await flushPromises()
 
-    wrapper.vm.setPage(2)
-    await flushPromises()
-
-    expect(api.get).toHaveBeenLastCalledWith('/api/browse/', { params: { page: 2, page_size: 10 } })
-  })
-
-  it('goes back to the first page when the page number is no longer valid', async () => {
-    const wrapper = mountList()
-    await flushPromises()
-
     api.get.mockRejectedValueOnce({ response: { data: { detail: 'Invalid page.' } } })
-    wrapper.vm.setPage(3)
+    wrapper.vm.loadNext()
     await flushPromises()
 
-    expect(wrapper.vm.page).toBe(1)
-    expect(api.get).toHaveBeenLastCalledWith('/api/browse/', { params: { page: 1, page_size: 10 } })
+    expect(wrapper.vm.count).toBe(3)
+    api.get.mockClear()
+    wrapper.vm.loadNext()
+    await flushPromises()
+    expect(api.get).not.toHaveBeenCalled()
   })
 
   it('restores the filters saved for that folder', async () => {

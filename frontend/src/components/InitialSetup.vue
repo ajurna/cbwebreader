@@ -1,19 +1,19 @@
 <template>
-  <h1>Create your admin account.</h1>
-  <form @submit="saveForm">
-    <label class="form-label">Username</label>
-    <input class="form-control" type="text" v-model="username" />
+  <h1 class="p-3 font-semibold">Create your admin account.</h1>
+  <form @submit="saveForm" class="rounded-card border border-black/10 bg-white p-3 flex flex-col gap-3 dark:border-white/10 dark:bg-panel">
+    <label class="block mb-1 text-sm">Username</label>
+    <input class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="text" v-model="username" />
 
-    <label class="form-label">Email address</label>
-    <input class="form-control" type="email" v-model="email">
+    <label class="block mb-1 text-sm">Email address</label>
+    <input class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="email" v-model="email">
 
-    <label class="form-label">Password</label>
-    <input class="form-control" type="password" v-model="password">
+    <label class="block mb-1 text-sm">Password</label>
+    <input class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="password" v-model="password">
 
-    <label class="form-label">Confirm Password</label>
-    <input class="form-control" type="password" v-model="confirm_password">
+    <label class="block mb-1 text-sm">Confirm Password</label>
+    <input class="rounded-card border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-panel" type="password" v-model="confirm_password">
 
-    <button class="btn btn-primary mr-5 mt-2" type="submit">Save</button>
+    <button class="rounded-md bg-accent px-3 py-2 text-white mt-2" type="submit">Save</button>
   </form>
 </template>
 
@@ -47,7 +47,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-
-</style>
