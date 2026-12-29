@@ -1,6 +1,6 @@
 <template>
   <div class="container">
-    <form @submit="updateAccount">
+    <form @submit.prevent="updateAccount">
       <label class="form-label">Username</label>
       <input class="form-control" readonly type="text" v-model="username" />
 
@@ -29,7 +29,6 @@ import {useToast} from "vue-toast-notification";
 const toast = useToast();
 export default {
   name: "TheAccountForm",
-  components: {},
   data () {
     return {
       username: '',
@@ -59,7 +58,6 @@ export default {
       } else if (this.email === this.$store.state.user.email && this.new_password.length === 0){
         toast.error('No changes detected', {position:'top'});
       } else {
-        console.log(this.email === this.$store.state.user.email)
         if (this.email !== this.$store.state.user.email) {
           let payload = {
             username: this.username,
@@ -70,7 +68,7 @@ export default {
             toast.success('Email Address updated')
             this.updateFromServer()
           }).catch(error => {
-            toast.error(error.response.data.errors)
+            toast.error(error.response?.data?.errors ?? 'Update email failed.', {position:'top'});
           })
         }
         if (this.new_password === this.new_password_confirm && this.new_password.length > 0) {
@@ -84,8 +82,7 @@ export default {
             toast.success('Password reset successfully')
             this.updateFromServer()
           }).catch(error => {
-            console.log(error.response.data)
-            toast.error(error.response.data.errors)
+            toast.error(error.response?.data?.errors ?? 'Password reset failed.', {position:'top'});
           })
         }
 

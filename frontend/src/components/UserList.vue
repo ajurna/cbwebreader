@@ -30,7 +30,7 @@
 export default {
   name: "UserList",
   props: {
-    users: Object
+    users: Array
   }
 }
 </script>

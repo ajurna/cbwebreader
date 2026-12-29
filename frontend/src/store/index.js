@@ -152,15 +152,26 @@ export default createStore({
         return Promise.reject(new Error('Not logged in'));
       }
 
-      // The refresh token is read from the cookie by the backend.
-      return api.post('/api/token/refresh/', {})
+      // Single-flight: several requests can 401 at once (a view often fires three), and the
+      // refresh token is single-use server-side, so N parallel refreshes would rotate it N
+      // times - the first wins and the rest fail and log a valid session out. Share one.
+      if (this._refreshPromise) {
+        return this._refreshPromise;
+      }
+
+      this._refreshPromise = api.post('/api/token/refresh/', {})
         .then((response) => response.data)
         .catch((error) => {
           console.error('Token refresh failed:', error);
           this.commit('logOut');
           router.push(session_expired_query(router.currentRoute.value.fullPath));
-          return Promise.reject(error);
+          throw error;
+        })
+        .finally(() => {
+          this._refreshPromise = null;
         });
+
+      return this._refreshPromise;
     },
     // Check that the cookie still identifies the user stored in localStorage.
     restoreSession(){

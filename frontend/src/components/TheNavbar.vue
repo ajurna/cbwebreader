@@ -43,11 +43,8 @@ import router from "@/router";
 import 'bootstrap/js/dist/collapse'
 export default {
   name: "TheNavbar",
-  components: { },
   data() {
-    return {
-      visible: false
-    }
+    return {}
   },
   computed: {
     isAuthenticated() {

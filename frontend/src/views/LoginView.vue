@@ -8,7 +8,7 @@
           {{ errorMessage }}
         </div>
 
-        <form @submit="login" v-on:submit.prevent="onSubmit">
+        <form @submit.prevent="login">
           <label class="form-label" for="username">Username</label>
           <input id="username" placeholder="username" aria-describedby="loginFormControlInputHelpInline" class="form-control" type="text" v-model="username" />
           <div class="form-text" id="loginFormControlInputHelpInline">Please enter your username</div>
@@ -38,7 +38,6 @@ export default {
     return {
       username: '',
       password: '',
-      password_alert: false,
       initialSetupRequired: false,
       errorMessage: ''
     }

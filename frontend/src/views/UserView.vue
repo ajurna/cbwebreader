@@ -31,7 +31,6 @@ export default {
     return {
       crumbs: [...default_crumbs],
       users: [],
-      viewUserList: true,
       user_data: null,
       messages: []
   }},
@@ -74,7 +73,7 @@ export default {
         this.getUser()
       } else {
         this.user_data = null
-        this.crumbs = default_crumbs
+        this.crumbs = [...default_crumbs]
       }
     }
   },

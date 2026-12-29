@@ -11,13 +11,16 @@ from django.db.models import (
     ExpressionWrapper,
     F,
     IntegerField,
+    OuterRef,
     PositiveSmallIntegerField,
     Q,
     QuerySet,
+    Subquery,
     Value,
     When,
 )
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from comic import models
 from comic.archives import get_archive_files, read_metadata
@@ -55,18 +58,24 @@ def list_directory(user: AbstractBaseUser, directory: models.Directory | None = 
     )
 
     # A book with no status for this user is simply unread, so the annotations have to
-    # stand in for the missing row instead of assuming one exists.
+    # stand in for the missing row instead of assuming one exists. The subquery scopes the
+    # status to the requester: joining `comicstatus` directly would pick up any user's row,
+    # and a book another user had opened would then vanish from this user's browse.
+    # OuterRef('selector') because the comic FK stores the book's selector, not its pk.
+    own_status = models.ComicStatus.objects.filter(comic=OuterRef('selector'), user=user.id)
     file_db_query = models.ComicBook.objects.filter(directory=directory).annotate(
-        progress=Coalesce(F('comicstatus__last_read_page') + 1, Value(0, output_field=IntegerField())),
-        finished=Coalesce(F('comicstatus__finished'), Value(False, output_field=BooleanField())),
-        unread=Coalesce(F('comicstatus__unread'), Value(True, output_field=BooleanField())),
-        user=F('comicstatus__user'),
+        progress=Coalesce(Subquery(own_status.values('last_read_page')[:1]),
+                          Value(-1, output_field=IntegerField())) + 1,
+        finished=Coalesce(Subquery(own_status.values('finished')[:1]),
+                          Value(False, output_field=BooleanField())),
+        unread=Coalesce(Subquery(own_status.values('unread')[:1]),
+                        Value(True, output_field=BooleanField())),
         classification=Case(
-            When(directory__isnull=True, then=models.Directory.Classification.C_G),
+            When(directory__isnull=True, then=models.Directory.Classification.C_18),
             default=F('directory__classification'),
             output_field=PositiveSmallIntegerField(choices=models.Directory.Classification.choices)
         )
-    ).filter(Q(user__isnull=True) | Q(user=user.id))
+    )
 
     if search:
         dir_db_query = dir_db_query.filter(name__icontains=search)
@@ -78,7 +87,8 @@ def list_directory(user: AbstractBaseUser, directory: models.Directory | None = 
         file_db_query = file_db_query.filter(finished=read)
 
     files = list(dir_db_query) + list(file_db_query)
-    files.sort(key=lambda x: x.title)
+    # Natural order so "issue 2" sorts before "issue 10", like the reading shelf.
+    files.sort(key=lambda x: natural_key(x.title))
     files.sort(key=lambda x: x.type, reverse=True)
     return files
 
@@ -133,9 +143,26 @@ def clean_files(files: QuerySet, dir_path: Path, directory: models.Directory | N
     # (directory, file_name) is unique.
     models.ComicBook.objects.bulk_create(books_to_add, ignore_conflicts=True)
 
-    # Remove stale comic instances
+    # Remove stale comic instances. A missing file can be a flaky share or a rename in
+    # progress, so a book is only deleted after being missing across two scans in a row;
+    # otherwise a blip would CASCADE away every user's read history for the directory.
     for stale_comic in files_db_set - file_list:
-        models.ComicBook.objects.filter(file_name=stale_comic.name, directory=directory).delete()
+        stale_book = models.ComicBook.objects.filter(file_name=stale_comic.name, directory=directory).first()
+        if stale_book is None:
+            continue
+        if stale_book.missing_since is None:
+            stale_book.missing_since = timezone.now()
+            stale_book.save(update_fields=['missing_since'])
+        else:
+            stale_book.delete()
+    # A file that is back on disk clears the flag again, so deletion needs two consecutive
+    # scans without the file. Only books found this time are cleared, never the ones just
+    # flagged above.
+    models.ComicBook.objects.filter(
+        directory=directory,
+        missing_since__isnull=False,
+        file_name__in=[file.name for file in file_list],
+    ).update(missing_since=None)
 
     # Books that were already in the database are not opened on every scan. Metadata is read
     # once per book, so a library that has never been checked is opened one time only.

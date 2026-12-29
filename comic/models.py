@@ -127,6 +127,9 @@ class ComicBook(models.Model):
     artist = models.TextField(blank=True)
     year = models.PositiveIntegerField(null=True, blank=True)
     metadata_parsed = models.BooleanField(default=False)
+    # Set on the first scan where the file is gone from disk; the book is only deleted
+    # once the next scan still cannot find it, so a flaky share does not wipe read history.
+    missing_since = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -157,8 +160,12 @@ class ComicBook(models.Model):
 
     def get_image(self, page: int) -> tuple[IO[bytes], str] | tuple[bool, bool]:
         if self.file_name.lower().endswith('.pdf'):
-            # noinspection PyUnresolvedReferences
-            doc = pymupdf.open(self.get_pdf())
+            try:
+                # noinspection PyUnresolvedReferences
+                doc = pymupdf.open(self.get_pdf())
+            except (FileNotFoundError, RuntimeError):
+                # The file moved or vanished between the scan and this request.
+                return False, False
             page: pymupdf.Page = doc[page]
             pix = page.get_pixmap()
             mode: Final = "RGBA" if pix.alpha else "RGB"
@@ -176,11 +183,14 @@ class ComicBook(models.Model):
                 archive_path = Path(base_dir, self.file_name)
             try:
                 archive = rarfile.RarFile(archive_path)
-            except rarfile.NotRarFile:
+            except (rarfile.NotRarFile, FileNotFoundError):
+                # NotRarFile: a plain zip. FileNotFoundError: the file moved or vanished
+                # between the scan and this request.
                 # pylint: disable=consider-using-with
-                archive = zipfile.ZipFile(archive_path)
-            except zipfile.BadZipfile:
-                return False, False
+                try:
+                    archive = zipfile.ZipFile(archive_path)
+                except (zipfile.BadZipfile, FileNotFoundError):
+                    return False, False
 
             file_name, file_mime = get_archive_files(archive)[page]
             return archive.open(file_name), file_mime
@@ -271,7 +281,7 @@ class ComicBook(models.Model):
         archive_path = self.get_archive_path
         try:
             return rarfile.RarFile(archive_path), 'archive'
-        except rarfile.NotRarFile:
+        except (rarfile.NotRarFile, FileNotFoundError):
             pass
         try:
             return zipfile.ZipFile(archive_path), 'archive'
@@ -281,16 +291,21 @@ class ComicBook(models.Model):
         try:
             # noinspection PyUnresolvedReferences
             return pymupdf.open(str(archive_path)), 'pdf'
-        except RuntimeError:
+        except (RuntimeError, FileNotFoundError):
             pass
         raise NotCompatibleArchive
 
     def get_page_count(self) -> int:
-        archive, archive_type = self.get_archive()
+        try:
+            archive, archive_type = self.get_archive()
+        except NotCompatibleArchive:
+            # The file is gone or unreadable; the stored page count is the best we have.
+            return 0
         if archive_type == 'archive':
             return len(get_archive_files(archive))
         elif archive_type == 'pdf':
             return archive.page_count
+        return 0
 
 
 class ComicStatus(models.Model):

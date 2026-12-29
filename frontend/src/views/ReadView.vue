@@ -24,7 +24,12 @@ export default {
           .then(() => {
               this.comic_loaded = true
           })
-          .catch((error) => {console.log(error)})
+          .catch((error) => {
+              // A deleted or moved comic (404) or one above the user's classification limit (403)
+              // renders an empty reader, so go back to the listing.
+              console.log(error)
+              this.$router.push({name: 'browse'})
+          })
       }
   },
   mounted () {

@@ -171,3 +171,90 @@ def test_metadata_is_read_once_for_books_that_are_already_indexed(comic_volume, 
     monkeypatch.setattr(processing, 'read_metadata', lambda archive: calls.append(archive) or {})
     clean_files(models.ComicBook.objects.filter(directory=directory), target, directory)
     assert calls == []
+
+
+@pytest.mark.django_db
+def test_list_directory_keeps_a_book_another_user_has_read(comic_volume, reader_user) -> None:
+    """A second reader opening a book must not hide it from the first reader's browse."""
+    other = models.User.objects.create_user('other', 'other@example.com', 'password12345')
+    directory = models.Directory.objects.create(name='Series')
+    target = comic_volume / 'Series'
+    target.mkdir(parents=True)
+    make_cbz(target / 'issue.cbz', pages=3)
+    reconcile(directory)
+    book = models.ComicBook.objects.get(directory=directory)
+    models.ComicStatus.objects.create(user=other, comic=book, last_read_page=1)
+
+    entries = list_directory(reader_user, directory)
+
+    assert [entry.title for entry in entries] == ['The Test Title']
+    assert entries[0].progress == 0
+    assert entries[0].unread is True
+
+
+@pytest.mark.django_db
+def test_list_directory_orders_issues_naturally(comic_volume, reader_user) -> None:
+    """Browse must sort like the reading shelf: issue 2 before issue 10."""
+    directory = models.Directory.objects.create(name='Series')
+    target = comic_volume / 'Series'
+    target.mkdir(parents=True)
+    make_cbz(target / 'issue 10.cbz', pages=1, metadata=False)
+    make_cbz(target / 'issue 2.cbz', pages=1, metadata=False)
+    reconcile(directory)
+
+    entries = list_directory(reader_user, directory)
+
+    assert [entry.title for entry in entries] == ['issue 2.cbz', 'issue 10.cbz']
+
+
+@pytest.mark.django_db
+def test_list_directory_reports_root_books_as_the_highest_rating(comic_volume, reader_user) -> None:
+    """Unfiled books are rated C_18 in browse, like user_can_read and the feeds say."""
+    models.ComicBook.objects.create(file_name='loose.cbz', page_count=1)
+
+    entries = list_directory(reader_user)
+
+    assert entries[0].classification == models.Directory.Classification.C_18
+
+
+@pytest.mark.django_db
+def test_a_file_missing_for_two_scans_is_deleted_but_read_history_survives_the_first(
+        comic_volume, reader_user) -> None:
+    """A share blip must not CASCADE away every user's read history."""
+    directory = models.Directory.objects.create(name='Series')
+    target = comic_volume / 'Series'
+    target.mkdir(parents=True)
+    make_cbz(target / 'issue.cbz', pages=2)
+    reconcile(directory)
+    book = models.ComicBook.objects.get(directory=directory)
+    models.ComicStatus.objects.create(user=reader_user, comic=book, last_read_page=1)
+
+    (target / 'issue.cbz').unlink()
+    reconcile(directory)  # first scan without the file: flagged, not deleted
+    book.refresh_from_db()
+    assert book.missing_since is not None
+    assert models.ComicStatus.objects.filter(comic=book).exists()
+
+    reconcile(directory)  # second scan without the file: deleted
+    assert not models.ComicBook.objects.filter(pk=book.pk).exists()
+
+
+@pytest.mark.django_db
+def test_a_file_that_returns_clears_the_missing_flag(comic_volume, reader_user) -> None:
+    """Deletion requires two consecutive scans without the file, not two scans total."""
+    directory = models.Directory.objects.create(name='Series')
+    target = comic_volume / 'Series'
+    target.mkdir(parents=True)
+    make_cbz(target / 'issue.cbz', pages=2)
+    reconcile(directory)
+    book = models.ComicBook.objects.get(directory=directory)
+
+    (target / 'issue.cbz').unlink()
+    reconcile(directory)
+    book.refresh_from_db()
+    assert book.missing_since is not None
+
+    make_cbz(target / 'issue.cbz', pages=2)  # the share comes back
+    reconcile(directory)
+    book.refresh_from_db()
+    assert book.missing_since is None

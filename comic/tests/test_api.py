@@ -460,3 +460,114 @@ def test_browse_reports_metadata_for_books_and_nothing_for_folders(client, reade
     assert entry['title'] == 'The Test Title'
     assert entry['metadata'] == {'series': 'Test Series', 'issue': '12', 'writer': 'Test Writer',
                                  'artist': 'Test Artist', 'year': 2003}
+
+
+@pytest.mark.django_db
+def test_image_beyond_the_last_page_returns_404(client, book, reader_user) -> None:
+    """A stale tab or bad URL is a clean 404, not an IndexError 500; page 0 is not the last page."""
+    client.force_login(reader_user)
+    assert client.get(f'/api/read/{book.selector}/image/99/').status_code == 404
+    assert client.get(f'/api/read/{book.selector}/image/0/').status_code == 404
+
+
+@pytest.mark.django_db
+def test_image_for_a_missing_file_returns_404(client, book, comic_volume, reader_user) -> None:
+    """The file moved or the share blipped: the reader gets a 404, not a FileNotFoundError 500."""
+    (comic_volume / book.directory.name / book.file_name).unlink()
+    client.force_login(reader_user)
+    assert client.get(f'/api/read/{book.selector}/image/1/').status_code == 404
+
+
+@pytest.mark.django_db
+def test_scan_with_an_unknown_selector_returns_404(client, reader_user) -> None:
+    """A typo'd selector must not silently full-rescan the whole library."""
+    client.force_login(reader_user)
+    response = client.post('/api/browse/scan/', data=json.dumps({'selector': UNKNOWN}),
+                           content_type='application/json')
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_recent_lists_a_book_once_even_when_several_users_read_it(client, book, reader_user) -> None:
+    other = models.User.objects.create_user('other', 'other@example.com', 'password12345')
+    models.ComicStatus.objects.create(comic=book, user=reader_user, last_read_page=1, unread=False)
+    models.ComicStatus.objects.create(comic=book, user=other, last_read_page=2, unread=False)
+
+    client.force_login(reader_user)
+    body = client.get('/api/recent/').json()
+    assert body['count'] == 1
+    assert [entry['file_name'] for entry in body['results']] == ['issue.cbz']
+    assert body['results'][0]['last_read_page'] == 2  # the requester's own progress
+
+
+@pytest.mark.django_db
+def test_history_deduplicates_a_book_several_users_read(client, book, reader_user) -> None:
+    other = models.User.objects.create_user('other', 'other@example.com', 'password12345')
+    models.ComicStatus.objects.create(comic=book, user=reader_user, last_read_page=1, unread=False)
+    models.ComicStatus.objects.create(comic=book, user=other, last_read_page=2, unread=False)
+
+    client.force_login(reader_user)
+    body = client.get('/api/history/').json()
+    assert body['count'] == 1
+    assert body['results'][0]['last_read_page'] == 2
+
+
+@pytest.mark.django_db
+def test_history_ignores_a_book_only_another_user_read(client, book, reader_user) -> None:
+    """The other user's read must not leak into this user's history."""
+    other = models.User.objects.create_user('other', 'other@example.com', 'password12345')
+    models.ComicStatus.objects.create(comic=book, user=other, last_read_page=2, unread=False)
+
+    client.force_login(reader_user)
+    assert client.get('/api/history/').json()['count'] == 0
+
+
+@pytest.mark.django_db
+def test_account_reset_password_without_confirm_returns_400(client, reader_user) -> None:
+    """new_password without new_password_confirm is a 400, not a KeyError 500."""
+    client.force_login(reader_user)
+    response = client.patch('/api/account/reset_password/',
+                            data={'username': 'reader', 'old_password': 'password12345',
+                                  'new_password': 'a-new-password12345'},
+                            content_type='application/json')
+    assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_set_classification_for_an_unknown_user_returns_404(client, admin_user) -> None:
+    """A bad pk must not insert a stray UserMisc row (sqlite) or 500 (postgres)."""
+    client.force_login(admin_user)
+    response = client.patch('/api/users/99999/set_classification/',
+                            data={'classification': 2},
+                            content_type='application/json')
+    assert response.status_code == 404
+    assert not models.UserMisc.objects.filter(user_id=99999).exists()
+
+
+@pytest.mark.django_db
+def test_create_user_rejects_a_second_user_without_echoing_the_password(client) -> None:
+    """A concurrent or repeated setup creates one user, not two, and leaks no password."""
+    first = client.post('/api/initial_setup/create_user/',
+                        data=json.dumps({'username': 'first', 'password': 'password12345'}),
+                        content_type='application/json')
+    assert first.status_code == 201
+    assert first.json() == {'status': 'created'}
+
+    second = client.post('/api/initial_setup/create_user/',
+                         data=json.dumps({'username': 'second', 'password': 'password12345'}),
+                         content_type='application/json')
+    assert second.status_code == 400
+    assert models.User.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_mark_read_clamps_a_zero_page_book(client, comic_volume, reader_user) -> None:
+    """A corrupt archive with page_count=0 must not store last_read_page = -1."""
+    zero = models.ComicBook.objects.create(file_name='corrupt.cbz', page_count=0)
+    client.force_login(reader_user)
+    response = client.put('/api/action/mark_read/',
+                          data={'selectors': [str(zero.selector)]},
+                          content_type='application/json')
+    assert response.status_code == 200
+    status = models.ComicStatus.objects.get(user=reader_user, comic=zero)
+    assert status.last_read_page == 0

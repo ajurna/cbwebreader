@@ -15,7 +15,6 @@ services:
       - ${COMIC_BOOK_HOST_PATH}:${COMIC_BOOK_VOLUME}
       - static_files:/static
       - media_files:/media
-      - .env:/src/.env
     command: sh entrypoint.sh
     restart: unless-stopped
 
@@ -29,7 +28,6 @@ services:
     volumes:
       - ${COMIC_BOOK_HOST_PATH}:${COMIC_BOOK_VOLUME}
       - media_files:/media
-      - .env:/src/.env
     # The image HEALTHCHECK probes the web port, which this service never serves.
     healthcheck:
       disable: true

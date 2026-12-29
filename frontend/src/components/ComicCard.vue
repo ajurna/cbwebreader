@@ -41,7 +41,7 @@
           <h5 class="modal-title" :id="data.selector+'-label'">{{ data.title }}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form @submit="updateDirectory">
+        <form @submit.prevent="updateDirectory">
           <div class="modal-body">
             <div class="mb-3">
               <label class="form-check-label mb-1" :for="data.selector+'-classification'" >
@@ -76,8 +76,6 @@ import 'bootstrap/js/dist/modal'
 
 export default {
   name: "ComicCard",
-  components: {
-  },
   props: {
     data: Object
   },
@@ -85,7 +83,6 @@ export default {
     return {
       thumbnail: '/static/img/placeholder.png',
       unread: 0,
-      progress: 0,
       classification: '0',
       new_classification: '0',
       card_type: '',
@@ -117,18 +114,23 @@ export default {
         selector: this.data.selector,
         classification: ~~this.new_classification
       }
+      // A non-admin who reaches this modal (the menu item is admin-gated) or any network
+      // failure used to be an unhandled rejection and no message at all.
+      const onFailure = () => {
+        useToast().error('Error updating directory: ' + this.data.title, {position:'top'});
+      }
       if (this.recursive){
         api.put('/api/directory/' + this.data.selector + '/', payload).then(response => {
           this.classification = response.data[0].classification.toString()
           useToast().success('Change classification of ' + this.data.title + ' to "' + this.$store.state.classifications.find(i => i.value === this.classification).label + '"', {position:'top'});
           this.editDirectoryVisible = false
-        })
+        }).catch(onFailure)
       } else {
         api.patch('/api/directory/' + this.data.selector + '/', payload).then(response => {
           this.classification = response.data.classification.toString()
           useToast().success('Change classification of ' + this.data.title + ' to "' + this.$store.state.classifications.find(i => i.value === this.classification).label + '"', {position:'top'});
           this.editDirectoryVisible = false
-        })
+        }).catch(onFailure)
       }
 
     }

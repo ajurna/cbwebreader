@@ -13,13 +13,15 @@ The following technologies will aid development by ensuring a consistent develop
 
 The primary frameworks and tool's are used within the application:
 
-- [Django 4.0](https://www.djangoproject.com/)
-- [python 3.9+](https://www.python.org/)
+- [Django 6.1](https://www.djangoproject.com/)
+- [python 3.15+](https://www.python.org/)
+- [Vue 3](https://vuejs.org/)
 
 ## Getting started
 
-The CBWebReader is a Django project and follows the standard conventions for a Django application. To get started just look in the compose folder and there is an example setup.
-just rename the .env.docker file to .env and add some config details and it should work right away.
+The CBWebReader is a Django project and follows the standard conventions for a Django application. To get started just rename the `.env.docker` file in the repo root to `.env`, fill in `DJANGO_SECRET_KEY`, `COMIC_BOOK_HOST_PATH` and the database credentials, and run `docker compose up -d --build`.
+
+The stack is four services: the web app (gunicorn), a cron container that rescans the library, postgres, and nginx serving static/media and proxying to the app on port 8337 (`WEB_PORT`).
 
 ## License
 

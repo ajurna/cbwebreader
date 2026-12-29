@@ -36,7 +36,7 @@
         <caption>Recent Comics</caption>
         <thead>
           <tr>
-            <th scope="col"><input class="form-check-input m-0 position-relative mt-1" type="checkbox" value="" ref="select-all"></th>
+            <th scope="col"><input class="form-check-input m-0 position-relative mt-1" type="checkbox" value="" @change="toggleAll($event.target.checked)"></th>
             <th scope="col"></th>
             <th scope="col">Comic</th>
             <th scope="col">Date Added</th>
@@ -44,9 +44,9 @@
           </tr>
         </thead>
         <tbody>
-          <template v-for="item in comics" :key="item.id">
+          <template v-for="item in comics" :key="item.selector">
             <tr>
-              <th scope="row"><input ref="comic_selector" class="form-check-input m-0 position-relative mt-1" type="checkbox" :value="item.selector"></th>
+              <th scope="row"><input class="form-check-input m-0 position-relative mt-1" type="checkbox" :value="item.selector" :checked="selected.includes(item.selector)" @change="toggleRow(item.selector, $event.target.checked)"></th>
               <td class=""><font-awesome-icon icon='book' class="" /></td>
               <td><router-link :to="{name: 'read', params: { selector: item.selector }}" class="" >{{ item.file_name }}</router-link></td>
               <td>{{ timeago(item.date_added) }}</td>
@@ -94,7 +94,8 @@ export default {
       comics: [],
       timeout: null,
       func_selected: 'choose',
-      feed_id: ''
+      feed_id: '',
+      selected: []
   }},
   computed: {
   },
@@ -111,9 +112,10 @@ export default {
       .then(response => {
         this.comics = response.data.results
         this.page_count = Math.ceil(response.data.count / this.page_size)
+        this.selected = []
       })
       .catch((error) => {
-        if (error.response.data.detail === 'Invalid page.') {
+        if (error.response && error.response.data && error.response.data.detail === 'Invalid page.') {
           this.setPage(1)
         } else {
           console.log(error)
@@ -139,16 +141,21 @@ export default {
     debounceInput() {
       clearTimeout(this.timeout)
       this.timeout = setTimeout(() => {
-        this.setPage(this.page)
+        this.setPage(1)
       }, 500)
     },
+    toggleRow (selector, checked) {
+      if (checked) {
+        this.selected.push(selector)
+      } else {
+        this.selected = this.selected.filter((s) => s !== selector)
+      }
+    },
+    toggleAll (checked) {
+      this.selected = checked ? this.comics.map((item) => item.selector) : []
+    },
     performFunction() {
-      let selected_ids = []
-      this.$refs.comic_selector.forEach((selector) => {
-        if (selector.checked){
-          selected_ids.push(selector.value)
-        }
-      })
+      let selected_ids = this.selected
       if (this.func_selected === 'mark_read') {
         let comic_mark_read = '/api/action/mark_read/'
         const payload = { selectors: selected_ids }

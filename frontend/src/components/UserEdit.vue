@@ -1,6 +1,6 @@
 <template>
   <div class="container">
-    <form @submit="saveForm">
+    <form @submit.prevent="saveForm">
       <label class="form-label">Username</label>
       <input class="form-control" readonly="" type="text" v-model="username" />
 
@@ -37,7 +37,6 @@ export default {
       username: '',
       email: '',
       classification: '0',
-      new_password: null,
     }
   },
   props: {
@@ -79,7 +78,6 @@ export default {
           color: 'success',
           text: 'Password reset with new password "' + response.data.password + '"'
         })
-        this.new_password = response.data.password
       })
     },
     deleteUser() {
@@ -91,9 +89,6 @@ export default {
         router.push({name: 'user'})
       })
     }
-  },
-  beforeUnmount() {
-    this.new_password = null
   },
   mounted() {
     this.username = this.user.username

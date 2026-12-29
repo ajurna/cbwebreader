@@ -37,7 +37,7 @@
           </tr>
         </thead>
         <tbody>
-          <template v-for="item in comics" :key="item.id">
+          <template v-for="item in comics" :key="item.selector">
             <tr>
               <th scope="row"><font-awesome-icon icon='book' class="" /></th>
               <td><router-link :to="{name: 'read', params: { selector: item.selector }}" class="" >{{ item.file_name }}</router-link></td>
@@ -81,12 +81,10 @@ export default {
     return {
       page: 1,
       page_size: 10,
-      page_count: 2,
+      page_count: 1,
       search_text: '',
       comics: [],
       timeout: null,
-      func_selected: 'choose',
-      feed_id: ''
   }},
   methods: {
     updateComicList () {
@@ -103,7 +101,7 @@ export default {
         this.page_count = Math.ceil(response.data.count / this.page_size)
       })
       .catch((error) => {
-        if (error.response.data.detail === 'Invalid page.') {
+        if (error.response && error.response.data && error.response.data.detail === 'Invalid page.') {
           this.setPage(1)
         } else {
           console.log(error)
@@ -129,7 +127,7 @@ export default {
     debounceInput() {
       clearTimeout(this.timeout)
       this.timeout = setTimeout(() => {
-        this.setPage(this.page)
+        this.setPage(1)
       }, 500)
     },
   },

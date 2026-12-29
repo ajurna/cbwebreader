@@ -1,6 +1,6 @@
 <template>
   <h1>Create your admin account.</h1>
-  <form @submit="saveForm">
+  <form @submit.prevent="saveForm">
     <label class="form-label">Username</label>
     <input class="form-control" type="text" v-model="username" />
 
@@ -20,6 +20,7 @@
 <script>
 import axios from "axios";
 import router from "@/router";
+import {useToast} from "vue-toast-notification";
 
 export default {
   name: "InitialSetup",
@@ -41,6 +42,8 @@ export default {
         }
         axios.post('/api/initial_setup/create_user/', payload).then(() => {
           router.push({'name': 'home'})
+        }).catch((error) => {
+          useToast().error(error.response?.data?.username ?? error.response?.data?.email ?? 'Could not create user.', {position:'top'});
         })
       }
     }

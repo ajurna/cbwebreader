@@ -10,6 +10,7 @@ from typing import Dict, List
 from urllib.parse import quote
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).parent.parent.parent
@@ -20,10 +21,18 @@ load_dotenv(override=True)
 # See https://docs.djangoproject.com/en/1.8/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", None)
+# Both env templates ship this blank, and simple-jwt will happily sign HS256 tokens
+# with an empty key, so a missing value must fail loudly at startup instead.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or None
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DJANGO_DEBUG', False) == 'True'
+
+if SECRET_KEY is None:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY is not set. Generate one with: "
+        "python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+    )
 
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost").split(",")
 
@@ -39,21 +48,16 @@ INSTALLED_APPS = [
     'drf_yasg',
     'webpack_loader',
     "comic",
-    'django_extensions',
     'imagekit',
     'django_boost',
-    "corsheaders",
-    'django_filters',
     'rest_framework',
     'rest_framework_simplejwt.token_blacklist',
-    # 'silk'
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django_permissions_policy.PermissionsPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -98,8 +102,6 @@ LANGUAGE_CODE = "en-ie"
 TIME_ZONE = "UTC"
 
 USE_I18N = True
-
-USE_L10N = True
 
 USE_TZ = True
 
@@ -149,21 +151,10 @@ LOGGING = {
         'simple': {
             'format': '%(levelname)s %(message)s'
         },
-        'timestampthread': {
-            'format': "%(asctime)s [%(threadName)-12.12s] [%(levelname)-5.5s] [%(name)-20.20s]  %(message)s",
-        },
     },
+    # Console only: the three gunicorn workers would race rotating one file handler,
+    # and the file died with the container on every recreate. `docker logs` keeps it.
     'handlers': {
-        'logfile': {
-            # optionally raise to INFO to not fill the log file too quickly
-            'level': min_level,  # this level or higher goes to the log file
-            'class': 'logging.handlers.RotatingFileHandler',
-            # IMPORTANT: replace with your desired logfile name!
-            'filename': os.path.join(BASE_DIR, 'djangoproject.log'),
-            'maxBytes': 50 * 10**6,  # will 50 MB do?
-            'backupCount': 3,  # keep this many extra historical files
-            'formatter': 'timestampthread'
-        },
         'console': {
             'level': min_level,  # this level or higher goes to the console
             'class': 'logging.StreamHandler',
@@ -171,20 +162,18 @@ LOGGING = {
     },
     'loggers': {
         'django': {  # configure all of Django's loggers
-            'handlers': ['logfile', 'console'],
+            'handlers': ['console'],
             'level': min_django_level,  # this level or higher goes to the console
             'propagate': False,  # don't propagate further, to avoid duplication
         },
         # root configuration – for all of our own apps
         # (feel free to do separate treatment for e.g. brokenapp vs. sth else)
         '': {
-            'handlers': ['logfile', 'console'],
+            'handlers': ['console'],
             'level': min_level,  # this level or higher goes to the console,
         },
     },
 }
-
-SILK_ENABLED = False
 
 USE_X_FORWARDED_HOST = os.getenv('USE_X_FORWARDED_HOST', False) == 'True'
 
@@ -192,15 +181,6 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
-MYLAR_API_KEY = os.getenv('MYLAR_API_KEY', None)
-
-BOOTSTRAP4 = {
-    "javascript_url": {
-        "url": "https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js",
-        "integrity": "sha384-Piv4xVNRyMGpqkS2by6br4gNJ7DXjqk09RmUpJ8jgGtD7zP9yug3goQfGII0yAns",
-        "crossorigin": "anonymous",
-    },
-}
 CSP_DEFAULT_SRC = ("'none'",)
 CSP_STYLE_SRC = (
     "'self'",
@@ -208,8 +188,11 @@ CSP_STYLE_SRC = (
 )
 CSP_IMG_SRC = ("'self'", "data:")
 CSP_FONT_SRC = ("'self'",)
-CSP_SCRIPT_SRC = ("'self'", "'unsafe-eval'", "'unsafe-inline'", "localhost:8080")
-CSP_CONNECT_SRC = ("'self'", "ws://localhost:8080/ws")
+# The webpack devServer's localhost:8080 entries live in dev.py — they must not ship
+# in production, or any process binding that port on a visitor's machine can inject
+# script into every page.
+CSP_SCRIPT_SRC = ("'self'", "'unsafe-eval'", "'unsafe-inline'")
+CSP_CONNECT_SRC = ("'self'",)
 CSP_INCLUDE_NONCE_IN = ['script-src']
 CSP_SCRIPT_SRC_ATTR = ("'self'",)  # "'unsafe-inline'")
 
@@ -246,7 +229,6 @@ REST_FRAMEWORK = {
     )
 }
 
-CORS_ALLOW_ALL_ORIGINS = True
 # Cookie based JWT authentication (see comic/auth.py). Tokens are stored in HttpOnly
 # cookies so that browser initiated requests, such as the page images in the reader,
 # can be authenticated - an <img> tag cannot send an Authorization header.

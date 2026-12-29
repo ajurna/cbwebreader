@@ -25,8 +25,7 @@ export default {
   name: 'TheContinueReading',
   props: {
     selector: { type: String, default: '' }
-  },
-  data () {
+  },  data () {
     return {
       comics: []
     }
@@ -38,6 +37,7 @@ export default {
         .then((response) => {
           this.comics = response.data
         })
+        .catch((error) => {console.log(error)})
     },
     percent (item) {
       return (item.total ? Math.round((item.progress / item.total) * 100) : 0) + '%'

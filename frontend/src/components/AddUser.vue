@@ -8,7 +8,7 @@
           <h5 class="modal-title" id="exampleModalLabel">Add user</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form @submit="addUser">
+        <form @submit.prevent="addUser">
           <div class="modal-body">
             <div class="mb-3">
               <label for="usernameInput" class="form-label">Username</label>
@@ -42,9 +42,6 @@ export default {
       email: ''
     }
   },
-  props: {
-    messages: Array,
-  },
   methods: {
     addUser() {
       let payload = {
@@ -65,7 +62,7 @@ export default {
       }).catch(err => {
         this.$emit('add-message', {
           color: 'danger',
-          text: 'Cannot create user "' + this.username + '" with error "' + (err.response.data.username? err.response.data.username: err.response.data.email) + '".'
+          text: 'Cannot create user "' + this.username + '" with error "' + (err.response?.data?.username ?? err.response?.data?.email ?? 'unknown error') + '".'
         })
       })
     }

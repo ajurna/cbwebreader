@@ -1,7 +1,7 @@
 <template>
   <nav aria-label="breadcrumb" class="px-5">
     <ol class="breadcrumb " >
-      <template v-for="(item, index) in crumbs" :key="item.id">
+      <template v-for="(item, index) in crumbs" :key="item.selector || item.name">
         <template v-if="index !== crumbs.length - 1">
           <li class="breadcrumb-item" v-if="item.selector">
             <router-link :to="{'name': 'browse', params: { selector: item.selector }}">{{ item.name }}</router-link>
@@ -24,14 +24,13 @@
 import api from "@/api";
 export default {
   name: "TheBreadcrumbs",
-  components: { },
   data () {
     return {
       crumbs: []
   }},
   props: {
     selector: String,
-    manual_crumbs: Object
+    manual_crumbs: Array
   },
   methods: {
     updateBreadcrumbs () {

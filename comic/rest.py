@@ -8,7 +8,9 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db.models import Case, F, FileField, PositiveSmallIntegerField, QuerySet, When
+from django.db import IntegrityError, transaction
+from django.db.models import Case, F, FileField, OuterRef, PositiveSmallIntegerField, QuerySet, Subquery, Value, When
+from django.db.models.functions import Coalesce
 from django.http import FileResponse
 from django.utils.crypto import get_random_string
 from drf_yasg.utils import swagger_auto_schema
@@ -89,6 +91,9 @@ class UserViewSet(viewsets.ModelViewSet):  # pylint: disable=too-many-ancestors
         """
         API Endpoint that will set the classification on the specified user.
         """
+        # The user has to exist: get_or_create with a bad pk would insert a stray row
+        # (sqlite) or raise an IntegrityError 500 (postgres).
+        get_object_or_404(User, pk=pk)
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             misc, _ = models.UserMisc.objects.get_or_create(user_id=pk)
@@ -196,8 +201,12 @@ class BrowseViewSet(viewsets.GenericViewSet):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         selector = serializer.validated_data.get('selector')
-        tasks.scan_directory.enqueue(str(selector) if selector else None)
         directory = models.Directory.objects.filter(selector=selector).first() if selector else None
+        if selector and directory is None:
+            # An unknown selector would silently mean "root" inside the task and full-rescan
+            # the whole library.
+            return Response({'errors': 'Directory not found.'}, status=status.HTTP_404_NOT_FOUND)
+        tasks.scan_directory.enqueue(str(selector) if selector else None)
         return self.page(request, directory)
 
     @swagger_auto_schema(responses={status.HTTP_200_OK: BreadcrumbSerializer(many=True)})
@@ -293,10 +302,6 @@ class ReadViewSet(viewsets.GenericViewSet):
         comic_status, _ = models.ComicStatus.objects.get_or_create(comic=comic, user=request.user)
         comic_list = processing.natural_order(models.ComicBook.objects.filter(directory=comic.directory))
         comic_index = comic_list.index(comic)
-        current_page_count = comic.get_page_count()
-        if comic.page_count != current_page_count:
-            comic.page_count = current_page_count
-            comic.save()
         try:
             prev_comic = {'route': 'browse', 'selector': comic.directory.selector} if comic_index == 0 else \
                 {'route': 'read', 'selector': comic_list[comic_index - 1].selector}
@@ -452,10 +457,12 @@ class ImageViewSet(viewsets.ViewSet):
         book = get_object_or_404(models.ComicBook, selector=selector)
         if not user_can_read(_request.user, book.directory):
             return Response(status=status.HTTP_403_FORBIDDEN, data={'errors': 'Not allowed to read.'})
-        img, content = book.get_image(int(page) - 1)
+        page_number = int(page)
+        if not 1 <= page_number <= book.page_count:
+            return Response(status=status.HTTP_404_NOT_FOUND, data={'errors': 'Page not found.'})
+        img, content = book.get_image(page_number - 1)
         if not img:
             return Response(status=status.HTTP_404_NOT_FOUND, data={'errors': 'Page could not be read.'})
-        self.renderer_classes[0].media_type = content
         return FileResponse(img, content_type=content)
 
 
@@ -486,10 +493,14 @@ class RecentComicsView(mixins.ListModelMixin, viewsets.GenericViewSet):
         else:
             query = models.ComicBook.objects.all()
 
+        # Scoped to the requester's own status, so a book several users have read appears
+        # once instead of once per user. OuterRef('selector') because the comic FK stores
+        # the book's selector, not its pk.
+        own_status = models.ComicStatus.objects.filter(comic=OuterRef('selector'), user=user)
         query = query.annotate(
-            unread=Case(When(comicstatus__user=user, then='comicstatus__unread')),
-            finished=Case(When(comicstatus__user=user, then='comicstatus__finished')),
-            last_read_page=Case(When(comicstatus__user=user, then='comicstatus__last_read_page')) + 1,
+            unread=Coalesce(Subquery(own_status.values('unread')[:1]), Value(True)),
+            finished=Coalesce(Subquery(own_status.values('finished')[:1]), Value(False)),
+            last_read_page=Subquery(own_status.values('last_read_page')[:1]) + 1,
             classification=Case(
                 When(directory__isnull=True, then=models.Directory.Classification.C_18),
                 default=F('directory__classification'),
@@ -528,18 +539,22 @@ class HistoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         else:
             query = models.ComicBook.objects.all()
 
+        # Scoped to the requester's own status, so a book several users have read appears
+        # once instead of once per user. OuterRef('selector') because the comic FK stores
+        # the book's selector, not its pk.
+        own_status = models.ComicStatus.objects.filter(comic=OuterRef('selector'), user=user)
         query = query.annotate(
-            last_read_page=Case(When(comicstatus__user=user, then='comicstatus__last_read_page')) + 1,
-            finished=Case(When(comicstatus__user=user, then='comicstatus__finished')),
-            unread=Case(When(comicstatus__user=user, then='comicstatus__unread')),
-            last_read_time=Case(When(comicstatus__user=user, then='comicstatus__updated')),
+            last_read_page=Subquery(own_status.values('last_read_page')[:1]) + 1,
+            finished=Subquery(own_status.values('finished')[:1]),
+            unread=Subquery(own_status.values('unread')[:1]),
+            last_read_time=Subquery(own_status.values('updated')[:1]),
             classification=Case(
                 When(directory__isnull=True, then=models.Directory.Classification.C_18),
                 default=F('directory__classification'),
                 output_field=PositiveSmallIntegerField(choices=models.Directory.Classification.choices)
             )
         )
-        query = query.filter(comicstatus__unread=False)
+        query = query.filter(comicstatus__user=user, comicstatus__unread=False)
         query = query.order_by('-comicstatus__updated')
         return query
 
@@ -566,7 +581,7 @@ class ActionViewSet(viewsets.GenericViewSet):
             comic_status = comic_status.annotate(total_pages=F('comic__page_count'))
             status_to_update = []
             for c_status in comic_status:
-                c_status.last_read_page = c_status.total_pages - 1
+                c_status.last_read_page = max(c_status.total_pages - 1, 0)
                 c_status.unread = False
                 c_status.finished = True
                 status_to_update.append(c_status)
@@ -655,7 +670,9 @@ class PasswordResetSerializer(serializers.Serializer):
 
     def validate(self, attrs: dict[str, str]) -> dict[str, str]:
         super().validate(attrs)
-        if attrs['new_password'] != attrs['new_password_confirm']:
+        # Both fields are optional (the reset can be skipped), so a missing one must not
+        # raise KeyError.
+        if attrs.get('new_password') != attrs.get('new_password_confirm'):
             raise serializers.ValidationError('New passwords do not match')
         return attrs
 
@@ -791,15 +808,23 @@ class InitialSetup(viewsets.GenericViewSet):
         if User.objects.count() == 0:
             serializer = self.get_serializer(data=request.data)
             if serializer.is_valid():
-                admin = User(
-                    username=serializer.data['username'],
-                    email=serializer.data['email'],
-                    is_superuser=True,
-                    is_active=True,
-                    is_staff=True
-                )
-                admin.set_password(serializer.data['password'])
-                admin.save()
-                return Response(serializer.data, status.HTTP_201_CREATED)
+                try:
+                    with transaction.atomic():
+                        admin = User(
+                            username=serializer.data['username'],
+                            # Absent from serializer.data when not sent; the column is NOT NULL.
+                            email=serializer.data.get('email', ''),
+                            is_superuser=True,
+                            is_active=True,
+                            is_staff=True
+                        )
+                        admin.set_password(serializer.data['password'])
+                        admin.save()
+                except IntegrityError:
+                    # A concurrent request created a user between the check above and this
+                    # insert.
+                    return Response({'errors': 'A user already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+                # The password is not echoed back in the response.
+                return Response({'status': 'created'}, status=status.HTTP_201_CREATED)
             return Response(serializer.errors, status.HTTP_400_BAD_REQUEST)
         return Response({}, status.HTTP_400_BAD_REQUEST)
