@@ -54,6 +54,9 @@ module.exports = (env = {}) => {
       // new BundleAnalyzerPlugin(),
     ],
     optimization: {
+      // Separate chunk for the webpack runtime so app-chunk edits don't
+      // invalidate it (and force redownload of everything).
+      runtimeChunk: 'single',
       splitChunks: {
         chunks: 'all',
       },

@@ -50,6 +50,7 @@ var/
 *.egg
 .idea/
 UnRAR.exe
+unrar3.dll
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
