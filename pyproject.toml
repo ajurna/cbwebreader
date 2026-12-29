@@ -70,4 +70,7 @@ python_files = ["test_*.py"]
 filterwarnings = [
     # drf_yasg still uses jsonschema.RefResolver, which is deprecated upstream.
     "ignore::DeprecationWarning:swagger_spec_validator",
+    # pymupdf 1.28.2 aliases typing.ByteString, deprecated pending 3.17 removal.
+    # 2.x fixes it but hard-depends on onnxruntime, which has no cp315 wheels yet.
+    "ignore:.*ByteString.*:DeprecationWarning",
 ]
